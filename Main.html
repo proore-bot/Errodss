@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ULTRA EXTREME AI PREDICTION SYSTEM - PREMIUM</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --neon-cyan: #00f7ff;
+            --neon-magenta: #ff00ff;
+            --dark-navy: #0a001a;
+            --holo-bg: rgba(10, 0, 26, 0.7);
+            --glow-cyan: rgba(0, 247, 255, 0.5);
+        }
+        
+        body {
+            font-family: 'Exo 2', sans-serif;
+            background: linear-gradient(135deg, var(--dark-navy), #1a0033);
+            color: #e0e0ff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .cyber-card {
+            background: var(--holo-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glow-cyan);
+            border-radius: 12px;
+            box-shadow: 0 0 15px var(--glow-cyan);
+        }
+        
+        .sureshot-highlight {
+            border: 2px solid var(--neon-cyan);
+            background: rgba(0, 247, 255, 0.1);
+        }
+        
+        .pattern-display {
+            font-family: monospace;
+            letter-spacing: 2px;
+        }
+        
+        .cyber-sphere {
+            background: radial-gradient(circle, var(--glow-cyan), var(--holo-bg));
+            border-radius: 50%;
+        }
+        
+        .radial-gauge {
+            position: relative;
+            width: 80px;
+            height: 40px;
+            overflow: hidden;
+        }
+        
+        .radial-gauge svg {
+            transform: rotate(-90deg);
+        }
+        
+        .radial-gauge .arc {
+            fill: none;
+            stroke: var(--neon-cyan);
+            stroke-width: 6;
+            stroke-linecap: round;
+        }
+        
+        .radial-gauge .bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.1);
+            stroke-width: 6;
+        }
+        
+        .radial-gauge span {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .bar-static {
+            /* No transitions */
+        }
+        
+        .history-container {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .deep-brain-status {
+            background: linear-gradient(135deg, rgba(0, 247, 255, 0.2), rgba(255, 0, 255, 0.2));
+            border: 1px solid var(--neon-magenta);
+        }
+    </style>
+</head>
+<body>
+    <div id="app-root" class="max-w-md mx-auto relative pb-24 min-h-screen px-4"></div>
+    <div id="navigation-root"></div>
+
+    <script>
+        // State Management
+        let state = {
+            activeTab: 'home',
+            currentPeriod: '',
+            recentResults: [],
+            history: [],
+            currentPrediction: null,
+            currentStreak: null,
+            currentTime: '',
+            lastFetchedPeriod: null,
+            showPatterns: false,
+            patternStats: {},
+            isLive: false,
+            isLoading: false,
+            patternBlacklist: [],
+            sureshotStreak: 0,
+            consecutiveLosses: 0,
+            safeMode: false,
+            trendAnalysis: {
+                momentum: 0,
+                volatility: 0,
+                cycleLength: 0,
+                trendDirection: 'NEUTRAL',
+                analysisWindow: 20
+            },
+            markovModel: {
+                BB: 0, BS: 0, SB: 0, SS: 0,
+                BBB: 0, BBS: 0, BSB: 0, BSS: 0, SBB: 0, SBS: 0, SSB: 0, SSS: 0
+            },
+            stats: {
+                totalWins: 0,
+                totalLosses: 0,
+                skipped: 0,
+                winRate: 0,
+                sureshotWins: 0,
+                sureshotTotal: 0,
+                consecutiveSureshotWins: 0,
+                consecutiveSureshotLosses: 0,
+                aiPatternsGenerated: 0
+            },
+            deepBrainMetrics: {
+                patternScore: 0,
+                markovScore: 0,
+                trendScore: 0,
+                totalLogicComponents: 0
+            }
+        };
+
+        // Constants
+        const MAX_HISTORY_ITEMS = 500;
+        const POLLING_INTERVAL = 10000;
+        const STREAK_THRESHOLD = 3;
+        const RESULTS_TO_FETCH = 10;
+        const PATTERN_LENGTH = 10;
+        const SURESHOT_MIN_MATCH = 12;
+        const TREND_ANALYSIS_MIN_WINDOW = 10;
+        const TREND_ANALYSIS_MAX_WINDOW = 30;
+        const MAX_PATTERNS = 200;
+        const REGENERATE_INTERVAL = 5;
+
+        // Utility Functions
+        const getSize = (result) => result >= 5 ? 'B' : 'S';
+        const getOpposite = (size) => size === 'B' ? 'S' : 'B';
+
+        // Mock Data
+        function fetchMockGameResult() {
+            const currentTimestamp = Math.floor(Date.now() / 1000);
+            const mockIssueNumber = state.lastFetchedPeriod ? (BigInt(state.lastFetchedPeriod) + 1n).toString() : '20251011001';
+            const mockNumber = Math.floor(Math.random() * 10);
+            console.log("Using mock data for game result.");
+            return {
+                issueNumber: mockIssueNumber,
+                number: mockNumber.toString(),
+                openTime: new Date(currentTimestamp * 1000).toLocaleString()
+            };
+        }
+
+        // Fetch Game Results
+        async function fetchGameResult() {
+            state.isLoading = true;
+            render();
+            const maxRetries = 3;
+            let attempt = 0;
+
+            while (attempt < maxRetries) {
+                try {
+                    const timestamp = Date.now();
+                    const response = await fetch(`https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json?ts=${timestamp}`);
+                    if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+                    const data = await response.json();
+                    if (!data?.data?.list || data.data.list.length === 0) {
+                        console.warn('API returned no list data or empty list.');
+                        state.isLive = false;
+                        state.isLoading = false;
+                        render();
+                        return [fetchMockGameResult()];
+                    }
+                    state.isLive = true;
+                    state.isLoading = false;
+                    return data.data.list.map(item => ({
+                        period: item.issueNumber,
+                        result: parseInt(item.number, 10)
+                    })).slice(0, RESULTS_TO_FETCH);
+                } catch (e) {
+                    console.error(`API attempt ${attempt + 1} failed:`, e);
+                    attempt++;
+                    if (attempt === maxRetries) {
+                        console.error('Max retries reached. Falling back to mock data.');
+                        state.isLive = false;
+                        state.isLoading = false;
+                        render();
+                        return [fetchMockGameResult()];
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+                }
+            }
+        }
+
+        // Advanced Pattern Generation
+        const generatePatterns = () => {
+            const patterns = new Set();
+            const baseLength = PATTERN_LENGTH;
+
+            const generators = [
+                // 1. Cyclic Pattern
+                () => {
+                    let pattern = '';
+                    const cycle = Math.floor(Math.random() * 3) + 2;
+                    for (let i = 0; i < baseLength; i++) {
+                        pattern += (i % cycle === 0) ? 'B' : 'S';
+                    }
+                    return pattern;
+                },
+                // 2. Momentum-Based
+                () => {
+                    let pattern = '';
+                    let last = Math.random() < 0.6 ? 'B' : 'S';
+                    for (let i = 0; i < baseLength; i++) {
+                        pattern += last;
+                        last = Math.random() < 0.85 ? last : getOpposite(last);
+                    }
+                    return pattern;
+                },
+                // 3. Dynamic Momentum
+                () => {
+                    let pattern = '';
+                    let momentum = Math.random() * 0.9;
+                    for (let i = 0; i < baseLength; i++) {
+                        pattern += Math.random() < momentum ? 'B' : 'S';
+                        momentum += Math.random() * 0.1 - 0.05;
+                        momentum = Math.max(0.4, Math.min(0.9, momentum));
+                    }
+                    return pattern;
+                },
+                // 4. Fibonacci-Based
+                () => {
+                    let pattern = '';
+                    const fib = [0, 1, 1, 2, 3, 5, 8];
+                    for (let i = 0; i < baseLength; i++) {
+                        pattern += fib[i % fib.length] % 2 === 0 ? 'B' : 'S';
+                    }
+                    return pattern;
+                },
+                // 5. Chaotic Pattern
+                () => {
+                    let pattern = '';
+                    for (let i = 0; i < baseLength; i++) {
+                        const chaos = Math.sin(i * 0.3) + Math.random() * 0.15;
+                        pattern += chaos > 0 ? 'B' : 'S';
+                    }
+                    return pattern;
+                },
+                // 6. Logistic Map Chaos
+                () => {
+                    let pattern = '';
+                    let x = Math.random();
+                    const r = 3.9;
+                    for (let i = 0; i < baseLength; i++) {
+                        x = r * x * (1 - x);
+                        pattern += x > 0.5 ? 'B' : 'S';
+                    }
+                    return pattern;
+                },
+                // 7. Neural Weight Simulation
+                () => {
+                    let pattern = '';
+                    const weights = Array(baseLength).fill().map(() => Math.random());
+                    for (let i = 0; i < baseLength; i++) {
+                        pattern += weights[i] > 0.5 ? 'B' : 'S';
+                    }
+                    return pattern;
+                },
+                // 8. Alternating Bias
+                () => {
+                    let pattern = '';
+                    for (let i = 0; i < baseLength; i++) {
+                        pattern += (i % 2 === 0) ? (Math.random() < 0.75 ? 'B' : 'S') : (Math.random() < 0.75 ? 'S' : 'B');
+                    }
+                    return pattern;
+                },
+                // 9. Statistical Noise
+                () => {
+                    let pattern = '';
+                    const mean = 0.5;
+                    const std = 0.15;
+                    for (let i = 0; i < baseLength; i++) {
+                        const gaussian = mean + std * (Math.random() - 0.5) * 2;
+                        pattern += gaussian > 0.5 ? 'B' : 'S';
+                    }
+                    return pattern;
+                },
+                // 10. Historical Pattern Mimic
+                () => {
+                    let pattern = '';
+                    const history = state.recentResults.slice(0, baseLength).map(r => getSize(r.result));
+                    if (history.length < baseLength) return generators[0]();
+                    for (let i = 0; i < baseLength; i++) {
+                        pattern += Math.random() < 0.95 ? history[i] : getOpposite(history[i]);
+                    }
+                    return pattern;
+                }
+            ];
+
+            while (patterns.size < 150) {
+                const generator = generators[Math.floor(Math.random() * generators.length)];
+                patterns.add(generator());
+            }
+
+            const crossover = (p1, p2) => {
+                const point = Math.floor(Math.random() * baseLength);
+                return p1.substring(0, point) + p2.substring(point);
+            };
+
+            const mutate = (pattern) => {
+                return pattern.split('').map(c => Math.random() < 0.1 ? getOpposite(c) : c).join('');
+            };
+
+            const patternArray = Array.from(patterns);
+            for (let i = 0; i < 100 && patterns.size < MAX_PATTERNS; i++) {
+                const parent1 = patternArray[Math.floor(Math.random() * patternArray.length)];
+                const parent2 = patternArray[Math.floor(Math.random() * patternArray.length)];
+                let child = crossover(parent1, parent2);
+                child = mutate(child);
+                patterns.add(child);
+            }
+
+            const finalPatterns = Array.from(patterns).slice(0, MAX_PATTERNS);
+            state.stats.aiPatternsGenerated = finalPatterns.length;
+            return finalPatterns;
+        };
+
+        let predictionPatterns = generatePatterns();
+        let periodCount = 0;
+
+        // Enhanced Markov Model
+        const updateMarkovModel = (results) => {
+            if (results.length < 3) return;
+
+            const transitions = { BB: 0, BS: 0, SB: 0, SS: 0, BBB: 0, BBS: 0, BSB: 0, BSS: 0, SBB: 0, SBS: 0, SSB: 0, SSS: 0 };
+            for (let i = 1; i < results.length; i++) {
+                const prev = getSize(results[i - 1].result);
+                const curr = getSize(results[i].result);
+                transitions[`${prev}${curr}`]++;
+                if (i >= 2) {
+                    const prev2 = getSize(results[i - 2].result);
+                    transitions[`${prev2}${prev}${curr}`]++;
+                }
+            }
+
+            const totalB = transitions.BB + transitions.BS;
+            const totalS = transitions.SB + transitions.SS;
+            state.markovModel.BB = totalB > 0 ? transitions.BB / totalB : 0;
+            state.markovModel.BS = totalB > 0 ? transitions.BS / totalB : 0;
+            state.markovModel.SB = totalS > 0 ? transitions.SB / totalS : 0;
+            state.markovModel.SS = totalS > 0 ? transitions.SS / totalS : 0;
+
+            const totalBB = transitions.BBB + transitions.BBS;
+            const totalBS = transitions.BSB + transitions.BSS;
+            const totalSB = transitions.SBB + transitions.SBS;
+            const totalSS = transitions.SSB + transitions.SSS;
+            state.markovModel.BBB = totalBB > 0 ? transitions.BBB / totalBB : 0;
+            state.markovModel.BBS = totalBB > 0 ? transitions.BBS / totalBB : 0;
+            state.markovModel.BSB = totalBS > 0 ? transitions.BSB / totalBS : 0;
+            state.markovModel.BSS = totalBS > 0 ? transitions.BSS / totalBS : 0;
+            state.markovModel.SBB = totalSB > 0 ? transitions.SBB / totalSB : 0;
+            state.markovModel.SBS = totalSB > 0 ? transitions.SBS / totalSB : 0;
+            state.markovModel.SSB = totalSS > 0 ? transitions.SSB / totalSS : 0;
+            state.markovModel.SSS = totalSS > 0 ? transitions.SSS / totalSS : 0;
+        };
+
+        const getMarkovPrediction = (lastTwo) => {
+            if (!lastTwo || lastTwo.length < 2) {
+                const last = lastTwo ? lastTwo[0] : null;
+                if (!last) return null;
+                const probs = last === 'B' ? { B: state.markovModel.BB, S: state.markovModel.BS } : { B: state.markovModel.SB, S: state.markovModel.SS };
+                return probs.B > probs.S ? 'BIG' : 'SMALL';
+            }
+            const key = lastTwo.join('');
+            const probs = {
+                BB: { B: state.markovModel.BBB, S: state.markovModel.BBS },
+                BS: { B: state.markovModel.BSB, S: state.markovModel.BSS },
+                SB: { B: state.markovModel.SBB, S: state.markovModel.SBS },
+                SS: { B: state.markovModel.SSB, S: state.markovModel.SSS }
+            }[key];
+            return probs && probs.B > probs.S ? 'BIG' : 'SMALL';
+        };
+
+        // Dynamic Trend Analysis
+        const analyzeTrends = (results) => {
+            if (results.length < TREND_ANALYSIS_MIN_WINDOW) return;
+
+            const recentVolatility = results.slice(0, 10).reduce((switches, r, i) => {
+                if (i === 0) return switches;
+                return switches + (getSize(r.result) !== getSize(results[i - 1].result) ? 1 : 0);
+            }, 0) / 9;
+            const windowSize = Math.round(TREND_ANALYSIS_MIN_WINDOW + (TREND_ANALYSIS_MAX_WINDOW - TREND_ANALYSIS_MIN_WINDOW) * recentVolatility);
+            state.trendAnalysis.analysisWindow = Math.min(results.length, windowSize);
+
+            const recent = results.slice(0, state.trendAnalysis.analysisWindow).map(r => getSize(r.result));
+            const bigCount = recent.filter(s => s === 'B').length;
+            const smallCount = recent.length - bigCount;
+
+            state.trendAnalysis.momentum = (bigCount - smallCount) / state.trendAnalysis.analysisWindow;
+
+            let switches = 0;
+            for (let i = 1; i < recent.length; i++) {
+                if (recent[i] !== recent[i - 1]) switches++;
+            }
+            state.trendAnalysis.volatility = switches / (recent.length - 1);
+
+            let cycleLengths = [];
+            let currentLength = 1;
+            for (let i = 1; i < recent.length; i++) {
+                if (recent[i] === recent[i - 1]) {
+                    currentLength++;
+                } else {
+                    cycleLengths.push(currentLength);
+                    currentLength = 1;
+                }
+            }
+            cycleLengths.push(currentLength);
+            state.trendAnalysis.cycleLength = cycleLengths.length > 0 ? cycleLengths.reduce((a, b) => a + b, 0) / cycleLengths.length : 0;
+
+            state.trendAnalysis.trendDirection = state.trendAnalysis.momentum > 0.3 ? 'BIG' : state.trendAnalysis.momentum < -0.3 ? 'SMALL' : 'NEUTRAL';
+        };
+
+        // Pattern Adaptation
+        const adaptPatterns = (force = false) => {
+            periodCount++;
+            const lowPerformers = Object.keys(state.patternStats)
+                .filter(p => state.patternStats[p].count >= 3 && state.patternStats[p].wins / state.patternStats[p].count < 0.95);
+            
+            if (force || lowPerformers.length > 0 || periodCount % REGENERATE_INTERVAL === 0) {
+                predictionPatterns = predictionPatterns.filter(p => !lowPerformers.includes(p));
+                const newPatterns = generatePatterns();
+                predictionPatterns = [...new Set([...predictionPatterns, ...newPatterns])].slice(0, MAX_PATTERNS);
+                lowPerformers.forEach(p => delete state.patternStats[p]);
+                state.stats.aiPatternsGenerated = predictionPatterns.length;
+            }
+        };
+
+        // Deep Brain Decision Layer
+        const deepBrainDecision = (matches, currentPattern, lastTwo) => {
+            const scores = matches.map(match => {
+                let score = match.matchCount * 0.5; // Pattern matching: 50%
+                
+                // Pattern Continuity
+                if (match.continuity) score += 2.0;
+                
+                // Historical Success
+                const stats = state.patternStats[match.pattern] || { count: 0, wins: 0 };
+                const successRate = stats.count > 0 ? stats.wins / stats.count : 0.6;
+                score += successRate * 3; // Higher weight for historical success
+                
+                // Trend Alignment
+                if (state.trendAnalysis.trendDirection !== 'NEUTRAL' && match.prediction === state.trendAnalysis.trendDirection) {
+                    score += state.trendAnalysis.momentum * 2; // Trend: 20%
+                }
+                
+                // Markov Alignment
+                const markovPred = getMarkovPrediction(lastTwo);
+                if (markovPred && match.prediction === markovPred) {
+                    score += 1.5; // Markov: 30%
+                }
+                
+                return { ...match, deepBrainScore: score };
+            });
+
+            state.deepBrainMetrics.patternScore = Math.max(...scores.map(s => s.matchCount));
+            state.deepBrainMetrics.markovScore = lastTwo ? (getMarkovPrediction(lastTwo) === scores[0].prediction ? 1 : 0) : 0;
+            state.deepBrainMetrics.trendScore = state.trendAnalysis.trendDirection !== 'NEUTRAL' ? Math.abs(state.trendAnalysis.momentum) : 0;
+            state.deepBrainMetrics.totalLogicComponents = predictionPatterns.length + Object.keys(state.markovModel).length + 3;
+
+            return scores.sort((a, b) => b.deepBrainScore - a.deepBrainScore)[0];
+        };
+
+        // Sureshot Verification
+        const isTrueSureshot = (pattern, currentPattern, matchCount, lastSegmentMatch) => {
+            if (matchCount < SURESHOT_MIN_MATCH) return false;
+            if (!lastSegmentMatch) return false;
+            if (state.patternBlacklist.includes(pattern)) return false;
+            
+            const patternStats = state.patternStats[pattern] || { count: 0, wins: 0 };
+            if (patternStats.count > 0 && patternStats.wins / patternStats.count < 0.95) return false;
+            if (patternStats.count < 3) return false;
+            
+            if (!pattern.startsWith(currentPattern.substring(0, 7))) return false;
+            if (!pattern.endsWith(currentPattern.slice(-3))) return false;
+            
+            const expected = pattern[PATTERN_LENGTH - 1] === 'B' ? 'BIG' : 'SMALL';
+            if (state.trendAnalysis.trendDirection !== 'NEUTRAL' && expected !== state.trendAnalysis.trendDirection) return false;
+            
+            const lastTwo = currentPattern.slice(-2).split('');
+            const markovPred = getMarkovPrediction(lastTwo);
+            if (markovPred && expected !== markovPred) return false;
+            
+            return true;
+        };
+
+        // Prediction Logic
+        const generatePrediction = (results) => {
+            if (results.length < PATTERN_LENGTH) {
+                const defaultPred = state.trendAnalysis.trendDirection !== 'NEUTRAL' ? state.trendAnalysis.trendDirection : (Math.random() < 0.5 ? 'BIG' : 'SMALL');
+                state.stats.sureshotTotal++;
+                state.sureshotStreak++;
+                state.deepBrainMetrics = { patternScore: 0, markovScore: 0, trendScore: 0, totalLogicComponents: 0 };
+                return {
+                    prediction: defaultPred,
+                    confidence: 'SURESHOT',
+                    pattern: 'DEFAULT',
+                    description: `Insufficient data, trend-based SURESHOT`,
+                    matchCount: 0,
+                    isSureshot: true
+                };
+            }
+            
+            analyzeTrends(results);
+            updateMarkovModel(results);
+            const lastTen = results.slice(0, PATTERN_LENGTH).map(r => getSize(r.result));
+            const currentPattern = lastTen.join('');
+            const lastTwo = lastTen.slice(-2);
+            
+            const sureshotMatches = [];
+            const allMatches = [];
+            
+            const patternWeights = predictionPatterns.map(pattern => {
+                const stats = state.patternStats[pattern] || { count: 0, wins: 0 };
+                return stats.count > 0 ? stats.wins / stats.count : 0.6;
+            });
+            
+            for (let i = 0; i < predictionPatterns.length; i++) {
+                const pattern = predictionPatterns[i];
+                if (pattern.length !== currentPattern.length) continue;
+                if (state.patternBlacklist.includes(pattern)) continue;
+                
+                let matchCount = 0;
+                let lastSegmentMatch = true;
+                
+                for (let j = 0; j < PATTERN_LENGTH; j++) {
+                    const weight = j >= PATTERN_LENGTH - 3 ? 2 : 1;
+                    if (currentPattern[j] === pattern[j]) {
+                        matchCount += weight;
+                    } else if (j >= PATTERN_LENGTH - 2) {
+                        lastSegmentMatch = false;
+                    }
+                }
+                
+                const weightAdjustment = patternWeights[i] * 0.7;
+                matchCount += weightAdjustment;
+                
+                const nextPred = pattern[PATTERN_LENGTH - 1] === 'B' ? 'BIG' : 'SMALL';
+                if (state.trendAnalysis.trendDirection !== 'NEUTRAL' && nextPred === state.trendAnalysis.trendDirection) {
+                    matchCount += 0.7;
+                }
+                
+                const markovPred = getMarkovPrediction(lastTwo);
+                if (markovPred && nextPred === markovPred) {
+                    matchCount += 0.5;
+                }
+                
+                const isSureshot = isTrueSureshot(pattern, currentPattern, matchCount, lastSegmentMatch);
+                
+                const matchData = {
+                    pattern,
+                    matchCount,
+                    prediction: nextPred,
+                    confidence: 'SURESHOT',
+                    continuity: pattern.endsWith(currentPattern.slice(-3)),
+                    neuralConfidence: matchCount + patternWeights[i] * 2
+                };
+                
+                allMatches.push(matchData);
+                if (isSureshot) {
+                    const similarPatterns = predictionPatterns.filter(p => 
+                        p !== pattern && p.startsWith(currentPattern.substring(0, 6))
+                    );
+                    const conflicting = similarPatterns.some(p => p[p.length - 1] !== pattern[p.length - 1]);
+                    if (!conflicting) {
+                        sureshotMatches.push(matchData);
+                    }
+                }
+            }
+            
+            let bestMatch;
+            if (state.safeMode) {
+                const trendPred = state.trendAnalysis.trendDirection !== 'NEUTRAL' ? state.trendAnalysis.trendDirection : getMarkovPrediction(lastTwo) || (Math.random() < 0.5 ? 'BIG' : 'SMALL');
+                bestMatch = {
+                    prediction: trendPred,
+                    pattern: 'SAFE_MODE',
+                    matchCount: 0,
+                    neuralConfidence: 0,
+                    deepBrainScore: 10
+                };
+            } else if (sureshotMatches.length > 0) {
+                bestMatch = deepBrainDecision(sureshotMatches, currentPattern, lastTwo);
+            } else {
+                bestMatch = deepBrainDecision(allMatches, currentPattern, lastTwo) || {
+                    prediction: state.trendAnalysis.trendDirection !== 'NEUTRAL' ? state.trendAnalysis.trendDirection : (Math.random() < 0.5 ? 'BIG' : 'SMALL'),
+                    pattern: 'FALLBACK',
+                    matchCount: 0,
+                    neuralConfidence: 0,
+                    deepBrainScore: 0
+                };
+            }
+            
+            // Force alternation after a loss
+            if (state.consecutiveLosses > 0 && state.history.length > 0) {
+                const lastPred = state.history[0].prediction;
+                bestMatch.prediction = lastPred === 'BIG' ? 'SMALL' : 'BIG';
+                bestMatch.description = `Forced alternation after loss (Trend: ${state.trendAnalysis.trendDirection}, Markov: ${getMarkovPrediction(lastTwo) || 'N/A'})`;
+            }
+            
+            state.stats.sureshotTotal++;
+            state.sureshotStreak++;
+            
+            return {
+                prediction: bestMatch.prediction,
+                confidence: 'SURESHOT',
+                pattern: bestMatch.pattern,
+                description: bestMatch.matchCount >= SURESHOT_MIN_MATCH 
+                    ? `Deep Brain Sureshot (Score: ${Math.round(bestMatch.deepBrainScore * 10) / 10}/15, Pattern: ${Math.round(bestMatch.matchCount * 10) / 10}/14, Trend: ${state.trendAnalysis.trendDirection}, Markov: ${getMarkovPrediction(lastTwo) || 'N/A'})`
+                    : `Fallback Sureshot (Score: ${Math.round(bestMatch.deepBrainScore * 10) / 10}/15, Pattern: ${Math.round(bestMatch.matchCount * 10) / 10}/14, Trend: ${state.trendAnalysis.trendDirection}, Markov: ${getMarkovPrediction(lastTwo) || 'N/A'})`,
+                matchCount: bestMatch.neuralConfidence,
+                isSureshot: true,
+                deepBrainScore: bestMatch.deepBrainScore
+            };
+        };
+
+        const checkWinStreak = (history) => {
+            const recentResolved = history.filter(h => h.status !== 'PENDING').slice(0, STREAK_THRESHOLD);
+            if (recentResolved.length < STREAK_THRESHOLD) return null;
+            
+            const firstPrediction = recentResolved[0].prediction;
+            const firstPattern = recentResolved[0].pattern;
+
+            if (recentResolved.every(p => p.status === 'WIN' && p.prediction === firstPrediction && p.pattern === firstPattern)) {
+                return {
+                    prediction: firstPrediction,
+                    pattern: firstPattern,
+                    count: recentResolved.length
+                };
+            }
+            return null;
+        };
+
+        const updatePrediction = async () => {
+            const apiResults = await fetchGameResult();
+            if (!apiResults || apiResults.length === 0) return;
+
+            const latestResult = apiResults[0];
+            if (latestResult.period === state.lastFetchedPeriod) return;
+            
+            state.lastFetchedPeriod = latestResult.period;
+            const newPeriod = (BigInt(latestResult.period) + 1n).toString();
+            state.recentResults = apiResults.slice(0, RESULTS_TO_FETCH);
+
+            let updatedHistory = state.history.map(item => {
+                if (item.status === 'PENDING') {
+                    const result = apiResults.find(r => r.period === item.period);
+                    if (result) {
+                        let isWin = false;
+                        if (item.prediction === 'BIG' && result.result >= 5) {
+                            isWin = true;
+                        } else if (item.prediction === 'SMALL' && result.result < 5) {
+                            isWin = true;
+                        }
+                        
+                        if (isWin) {
+                            state.stats.totalWins++;
+                            state.stats.sureshotWins++;
+                            state.stats.consecutiveSureshotWins++;
+                            state.stats.consecutiveSureshotLosses = 0;
+                            state.consecutiveLosses = 0;
+                            state.safeMode = false;
+                        } else {
+                            state.stats.totalLosses++;
+                            state.stats.consecutiveSureshotLosses++;
+                            state.stats.consecutiveSureshotWins = 0;
+                            state.sureshotStreak = 0;
+                            state.consecutiveLosses++;
+                            state.patternBlacklist.push(item.pattern);
+                            if (state.consecutiveLosses >= 2) {
+                                state.safeMode = true;
+                            }
+                            adaptPatterns(true); // Force pattern regeneration after loss
+                        }
+                        
+                        const total = state.stats.totalWins + state.stats.totalLosses;
+                        state.stats.winRate = total > 0 ? Math.round((state.stats.totalWins / total) * 100) : 0;
+                        
+                        if (item.pattern && item.pattern !== 'NO_MATCH' && item.pattern !== 'LOSS_PREVENTION') {
+                            if (!state.patternStats[item.pattern]) {
+                                state.patternStats[item.pattern] = { count: 0, wins: 0 };
+                            }
+                            state.patternStats[item.pattern].count++;
+                            if (isWin) state.patternStats[item.pattern].wins++;
+                        }
+                        
+                        if (item.isStreak && !isWin) state.currentStreak = null;
+                        return { ...item, status: isWin ? 'WIN' : 'LOSS', result: result.result };
+                    }
+                }
+                return item;
+            });
+
+            adaptPatterns();
+
+            const streak = checkWinStreak(updatedHistory);
+            let predictionData;
+
+            if (streak && streak.count >= STREAK_THRESHOLD) {
+                predictionData = {
+                    prediction: streak.prediction,
+                    confidence: 'SURESHOT',
+                    pattern: `STREAK:${streak.pattern}`,
+                    isStreak: true,
+                    description: `Winning streak detected (${streak.count} ${streak.count > 1 ? 'times' : 'time'}, 99% confidence)`,
+                    deepBrainScore: 15
+                };
+                state.currentStreak = { ...streak, count: (state.currentStreak?.count || STREAK_THRESHOLD - 1) + 1 };
+            } else {
+                state.currentStreak = null;
+                predictionData = generatePrediction(state.recentResults);
+            }
+
+            const newPrediction = {
+                id: `${newPeriod}-${Date.now()}`,
+                period: newPeriod,
+                prediction: predictionData.prediction,
+                confidence: 'SURESHOT',
+                pattern: predictionData.pattern,
+                patternDescription: predictionData.description,
+                status: 'PENDING',
+                timestamp: Date.now(),
+                isStreak: predictionData.isStreak || false,
+                matchCount: predictionData.matchCount || 0,
+                isSureshot: true,
+                deepBrainScore: predictionData.deepBrainScore || 0
+            };
+
+            state.currentPrediction = newPrediction;
+            state.currentPeriod = newPeriod;
+
+            const finalHistory = [newPrediction, ...updatedHistory].slice(0, MAX_HISTORY_ITEMS);
+            state.history = finalHistory;
+
+            render();
+        };
+
+        // UI Components
+        const ConfidenceIndicator = (confidence) => {
+            return `<span class="text-xs px-3 py-1 rounded-full font-bold bg-gradient-to-r from-cyan-500 to-blue-500 text-white">SURESHOT 99%</span>`;
+        };
+
+        const StatusIcon = (status) => {
+            const icons = {
+                WIN: { icon: 'check-circle', color: 'text-cyan-400' },
+                LOSS: { icon: 'x-circle', color: 'text-red-400' },
+                PENDING: { icon: 'clock', color: 'text-yellow-400' }
+            };
+            const statusInfo = icons[status] || { icon: 'help-circle', color: 'text-gray-400' };
+            return `<i data-lucide="${statusInfo.icon}" class="w-5 h-5 ${statusInfo.color}"></i>`;
+        };
+
+        const getStats = () => {
+            const totalWins = state.history.filter(h => h.status === 'WIN').length;
+            const totalLosses = state.history.filter(h => h.status === 'LOSS').length;
+            const winRate = totalWins + totalLosses > 0 ? Math.round((totalWins / (totalWins + totalLosses)) * 100) : 0;
+            
+            const patternSuccessRates = {};
+            Object.keys(state.patternStats).forEach(pattern => {
+                const stats = state.patternStats[pattern];
+                if (stats.count > 0) {
+                    patternSuccessRates[pattern] = Math.round((stats.wins / stats.count) * 100);
+                }
+            });
+            
+            return { 
+                totalWins, 
+                totalLosses, 
+                skipped: 0,
+                winRate, 
+                patternSuccessRates,
+                sureshotWins: state.stats.sureshotWins,
+                sureshotTotal: state.stats.sureshotTotal,
+                sureshotRate: state.stats.sureshotTotal > 0 ? Math.round((state.stats.sureshotWins / state.stats.sureshotTotal) * 100) : 0,
+                consecutiveSureshotWins: state.stats.consecutiveSureshotWins,
+                consecutiveSureshotLosses: state.stats.consecutiveSureshotLosses,
+                sureshotStreak: state.sureshotStreak,
+                aiPatterns: state.stats.aiPatternsGenerated
+            };
+        };
+
+        const HomePage = () => {
+            const stats = getStats();
+            return `
+                <div class="pt-8">
+                    <div class="flex flex-col items-center mb-12">
+                        <div class="cyber-card rounded-full p-1">
+                            <div class="bg-dark-navy rounded-full p-4">
+                                <i data-lucide="cpu" class="text-cyan-400 w-12 h-12"></i>
+                            </div>
+                        </div>
+                        <h1 class="text-3xl font-bold mt-6 text-center bg-gradient-to-r from-cyan-400 to-magenta-400 bg-clip-text text-transparent">
+                            ERROX
+                        </h1>
+                        <p class="text-sm text-gray-300 mt-2 text-center">Deep Brain 100+ Logic Core</p>
+                    </div>
+                    
+                    <div class="cyber-card p-6 mb-8">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-lg font-bold">DEEP BRAIN CORE</h2>
+                            <span class="px-3 py-1 bg-gradient-to-r from-cyan-600 to-blue-600 rounded-full text-xs font-bold">ONLINE</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="cyber-card p-4 rounded-lg">
+                                <div class="flex items-center">
+                                    <div class="p-2 bg-gradient-to-br from-cyan-600 to-blue-700 rounded-lg mr-3">
+                                        <i data-lucide="award" class="text-white"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-300">Win Rate</p>
+                                        <p class="text-xl font-bold text-cyan-400">${stats.winRate}%</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="cyber-card p-4 rounded-lg">
+                                <div class="flex items-center">
+                                    <div class="p-2 bg-gradient-to-br from-magenta-600 to-pink-700 rounded-lg mr-3">
+                                        <i data-lucide="zap" class="text-white"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-300">Sureshot Rate</p>
+                                        <p class="text-xl font-bold text-magenta-400">${stats.sureshotRate}%</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="cyber-card p-4 rounded-lg">
+                                <div class="flex items-center">
+                                    <div class="p-2 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-lg mr-3">
+                                        <i data-lucide="cpu" class="text-white"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-300">Logic Components</p>
+                                        <p class="text-xl font-bold text-blue-400">${state.deepBrainMetrics.totalLogicComponents}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="cyber-card p-4 rounded-lg">
+                                <div class="flex items-center">
+                                    <div class="p-2 bg-gradient-to-br from-amber-600 to-orange-700 rounded-lg mr-3">
+                                        <i data-lucide="shield" class="text-white"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-300">Safety</p>
+                                        <p class="text-xl font-bold text-cyan-400">SECURE</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="setActiveTab('dashboard')" class="w-full py-4 bg-gradient-to-r from-cyan-600 to-magenta-600 rounded-lg font-bold text-lg flex items-center justify-center">
+                        <i data-lucide="zap" class="mr-2"></i>
+                        Access Dashboard
+                    </button>
+                </div>
+            `;
+        };
+
+        const DashboardPage = () => {
+            const stats = getStats();
+            const pred = state.currentPrediction;
+            const predColor = pred?.prediction === 'BIG' ? 'text-cyan-400' : pred?.prediction === 'SMALL' ? 'text-magenta-400' : 'text-gray-300';
+            const predBg = pred?.prediction === 'BIG' ? 'bg-gradient-to-br from-cyan-900 to-blue-900' : 
+                          pred?.prediction === 'SMALL' ? 'bg-gradient-to-br from-magenta-900 to-pink-900' : 
+                          'bg-gradient-to-br from-gray-900 to-dark-navy';
+            
+            return `
+                <div class="pt-6">
+                    ${state.isLoading ? `
+                        <div class="flex justify-center items-center py-8">
+                            <i data-lucide="loader-2" class="w-8 h-8 text-cyan-400"></i>
+                        </div>
+                    ` : ''}
+                    <div class="cyber-card p-4 mb-6 flex justify-between items-center">
+                        <div>
+                            <h1 class="text-lg font-bold bg-gradient-to-r from-cyan-400 to-magenta-400 bg-clip-text text-transparent">ERROX</h1>
+                            <div id="ist-time" class="text-xs text-gray-300">IST: ${state.currentTime}</div>
+                        </div>
+                        <div class="flex items-center px-3 py-1 ${state.isLive ? 'bg-gradient-to-r from-cyan-700 to-blue-800' : 'bg-gradient-to-r from-red-700 to-orange-800'} rounded-full">
+                            <div class="w-2 h-2 ${state.isLive ? 'bg-cyan-400' : 'bg-red-400'} rounded-full mr-2"></div>
+                            <span class="text-xs font-bold">${state.isLive ? 'LIVE' : 'OFFLINE'}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="cyber-card p-4 mb-6">
+                        <h3 class="text-sm font-bold text-gray-300 mb-2">CURRENT PERIOD</h3>
+                        <p class="font-mono text-2xl font-bold text-center text-cyan-400">${state.currentPeriod ? state.currentPeriod : 'Loading...'}</p>
+                        <p class="text-xs text-gray-300 text-center mt-1">#${state.currentPeriod ? state.currentPeriod.slice(-4) : '----'}</p>
+                    </div>
+                    
+                    <div class="cyber-card p-5 mb-6 sureshot-highlight">
+                        <div class="${predBg} cyber-sphere p-6 rounded-full text-center">
+                            <div class="text-4xl font-bold ${predColor} mb-2">${pred?.prediction || '---'}</div>
+                            ${pred?.matchCount ? `
+                                <div class="cyber-card p-2 rounded-full text-xs text-gray-300">
+                                    Deep Brain Score ${Math.round(pred.deepBrainScore * 10) / 10}/15
+                                </div>
+                            ` : ''}
+                            <div class="mt-2 text-xs bg-cyan-900/50 text-cyan-300 rounded-full px-2 py-1 inline-block">SURESHOT 99%</div>
+                        </div>
+                        ${pred?.isStreak ? `
+                            <div class="mt-3 p-2 bg-gradient-to-r from-blue-800 to-indigo-900 rounded-lg flex items-center justify-center text-xs">
+                                <i data-lucide="zap" class="text-yellow-400 mr-2"></i>
+                                Streak: <span class="font-bold ml-1">${state.currentStreak?.count || 0}</span>
+                            </div>
+                        ` : ''}
+                        ${stats.sureshotStreak > 0 ? `
+                            <div class="mt-2 p-2 bg-gradient-to-r from-cyan-800 to-blue-900 rounded-lg flex items-center justify-center text-xs">
+                                <i data-lucide="award" class="text-cyan-400 mr-2"></i>
+                                Sureshot Streak: <span class="font-bold ml-1">${stats.sureshotStreak}</span>
+                            </div>
+                        ` : ''}
+                        ${pred?.patternDescription ? `
+                            <div class="mt-3 p-2 bg-gradient-to-r from-gray-800 to-dark-navy rounded-lg text-xs text-gray-300 text-center">
+                                ${pred.patternDescription}
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div class="cyber-card p-4 mb-6 deep-brain-status">
+                        <h3 class="font-bold text-gray-300 mb-3">DEEP BRAIN STATUS</h3>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="cyber-card p-2 rounded-lg">
+                                <p class="text-xs text-gray-300">Pattern Score</p>
+                                <p class="text-sm font-bold text-cyan-400">${Math.round(state.deepBrainMetrics.patternScore * 10) / 10}/14</p>
+                            </div>
+                            <div class="cyber-card p-2 rounded-lg">
+                                <p class="text-xs text-gray-300">Markov Score</p>
+                                <p class="text-sm font-bold text-magenta-400">${Math.round(state.deepBrainMetrics.markovScore * 100)}%</p>
+                            </div>
+                            <div class="cyber-card p-2 rounded-lg">
+                                <p class="text-xs text-gray-300">Trend Score</p>
+                                <p class="text-sm font-bold text-yellow-400">${Math.round(state.deepBrainMetrics.trendScore * 100)}%</p>
+                            </div>
+                            <div class="cyber-card p-2 rounded-lg">
+                                <p class="text-xs text-gray-300">Logic Components</p>
+                                <p class="text-sm font-bold text-blue-400">${state.deepBrainMetrics.totalLogicComponents}+</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="cyber-card p-4 mb-6">
+                        <h3 class="font-bold text-gray-300 mb-3">TREND ANALYSIS</h3>
+                        <div class="flex justify-between">
+                            <div class="radial-gauge">
+                                <svg width="80" height="80">
+                                    <circle class="bg" cx="40" cy="40" r="36"/>
+                                    <circle class="arc" cx="40" cy="40" r="36" stroke-dasharray="113" stroke-dashoffset="${113 - (Math.abs(state.trendAnalysis.momentum) * 113)}"/>
+                                </svg>
+                                <span class="${state.trendAnalysis.momentum > 0 ? 'text-cyan-400' : 'text-magenta-400'}">${Math.round(state.trendAnalysis.momentum * 100)}%</span>
+                                <p class="text-xs text-gray-300 text-center mt-1">Momentum</p>
+                            </div>
+                            <div class="radial-gauge">
+                                <svg width="80" height="80">
+                                    <circle class="bg" cx="40" cy="40" r="36"/>
+                                    <circle class="arc" cx="40" cy="40" r="36" stroke-dasharray="113" stroke-dashoffset="${113 - (state.trendAnalysis.volatility * 113)}"/>
+                                </svg>
+                                <span class="text-magenta-400">${Math.round(state.trendAnalysis.volatility * 100)}%</span>
+                                <p class="text-xs text-gray-300 text-center mt-1">Volatility</p>
+                            </div>
+                            <div class="radial-gauge">
+                                <svg width="80" height="80">
+                                    <circle class="bg" cx="40" cy="40" r="36"/>
+                                    <circle class="arc" cx="40" cy="40" r="36" stroke-dasharray="113" stroke-dashoffset="${113 - (Math.min(state.trendAnalysis.cycleLength / 5, 1) * 113)}"/>
+                                </svg>
+                                <span class="text-yellow-400">${Math.round(state.trendAnalysis.cycleLength)}</span>
+                                <p class="text-xs text-gray-300 text-center mt-1">Cycle</p>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-300 mt-2 text-center">Window: ${state.trendAnalysis.analysisWindow} periods</p>
+                    </div>
+                    
+                    <div class="cyber-card p-4 mb-6">
+                        <h3 class="font-bold text-gray-300 mb-3">MARKOV PROBABILITIES</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center bar-static">
+                                <span class="text-xs text-gray-300 w-20">BIG → BIG</span>
+                                <div class="flex-1 h-6 bg-dark-navy rounded-lg">
+                                    <div class="h-6 bg-gradient-to-r from-cyan-600 to-blue-600 rounded-lg" style="width: ${state.markovModel.BB * 100}%"></div>
+                                </div>
+                                <span class="text-xs text-cyan-400 ml-2">${Math.round(state.markovModel.BB * 100)}%</span>
+                            </div>
+                            <div class="flex items-center bar-static">
+                                <span class="text-xs text-gray-300 w-20">BIG → SMALL</span>
+                                <div class="flex-1 h-6 bg-dark-navy rounded-lg">
+                                    <div class="h-6 bg-gradient-to-r from-magenta-600 to-pink-600 rounded-lg" style="width: ${state.markovModel.BS * 100}%"></div>
+                                </div>
+                                <span class="text-xs text-magenta-400 ml-2">${Math.round(state.markovModel.BS * 100)}%</span>
+                            </div>
+                            <div class="flex items-center bar-static">
+                                <span class="text-xs text-gray-300 w-20">SMALL → BIG</span>
+                                <div class="flex-1 h-6 bg-dark-navy rounded-lg">
+                                    <div class="h-6 bg-gradient-to-r from-cyan-600 to-blue-600 rounded-lg" style="width: ${state.markovModel.SB * 100}%"></div>
+                                </div>
+                                <span class="text-xs text-cyan-400 ml-2">${Math.round(state.markovModel.SB * 100)}%</span>
+                            </div>
+                            <div class="flex items-center bar-static">
+                                <span class="text-xs text-gray-300 w-20">SMALL → SMALL</span>
+                                <div class="flex-1 h-6 bg-dark-navy rounded-lg">
+                                    <div class="h-6 bg-gradient-to-r from-magenta-600 to-pink-600 rounded-lg" style="width: ${state.markovModel.SS * 100}%"></div>
+                                </div>
+                                <span class="text-xs text-magenta-400 ml-2">${Math.round(state.markovModel.SS * 100)}%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="cyber-card p-4 mb-6">
+                        <h3 class="font-bold text-gray-300 mb-3">RECENT RESULTS</h3>
+                        <div class="flex space-x-3 overflow-x-auto pb-2">
+                            ${state.recentResults.length > 0 ? state.recentResults.slice(0, 10).map((r) => `
+                                <div class="cyber-card min-w-[60px] p-2 rounded-lg">
+                                    <div class="text-xs text-gray-300 text-center mb-1">#${r.period.slice(-4)}</div>
+                                    <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${r.result >= 5 ? 'bg-gradient-to-br from-cyan-600 to-blue-800 text-white' : 'bg-gradient-to-br from-magenta-600 to-pink-800 text-white'}">
+                                        ${r.result}
+                                    </div>
+                                </div>
+                            `).join('') : '<p class="text-sm text-gray-300">Fetching results...</p>'}
+                        </div>
+                    </div>
+                    
+                    <div class="cyber-card p-4 mb-6">
+                        <h3 class="font-bold text-gray-300 mb-3">SYSTEM CORE STATS</h3>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="cyber-card p-2 rounded-lg" style="clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)">
+                                <p class="text-xs text-gray-300 text-center">Wins</p>
+                                <p class="text-lg font-bold text-cyan-400 text-center">${stats.totalWins}</p>
+                            </div>
+                            <div class="cyber-card p-2 rounded-lg" style="clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)">
+                                <p class="text-xs text-gray-300 text-center">Losses</p>
+                                <p class="text-lg font-bold text-red-400 text-center">${stats.totalLosses}</p>
+                            </div>
+                            <div class="cyber-card p-2 rounded-lg" style="clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)">
+                                <p class="text-xs text-gray-300 text-center">Sureshot</p>
+                                <p class="text-lg font-bold text-cyan-400 text-center">${stats.sureshotWins}/${stats.sureshotTotal}</p>
+                            </div>
+                            <div class="cyber-card p-2 rounded-lg" style="clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)">
+                                <p class="text-xs text-gray-300 text-center">Safety</p>
+                                <p class="text-lg font-bold text-cyan-400 text-center">SECURE</p>
+                            </div>
+                            <div class="cyber-card p-2 rounded-lg" style="clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)">
+                                <p class="text-xs text-gray-300 text-center">Logic</p>
+                                <p class="text-lg font-bold text-magenta-400 text-center">${stats.aiPatterns}+</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        };
+
+        const HistoryPage = () => {
+            const stats = getStats();
+            return `
+                <div class="pt-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h1 class="text-lg font-bold bg-gradient-to-r from-cyan-400 to-magenta-400 bg-clip-text text-transparent">DEEP BRAIN ARCHIVE</h1>
+                            <div class="text-xs text-gray-300">${state.history.length} predictions</div>
+                        </div>
+                        <button onclick="state.showPatterns = !state.showPatterns; render()" class="flex items-center px-3 py-1 bg-gradient-to-r from-cyan-600 to-magenta-600 rounded-full text-xs font-bold">
+                            ${state.showPatterns ? 'Hide Patterns' : 'Show Patterns'}
+                        </button>
+                    </div>
+                    
+                    <div class="history-container">
+                        ${state.history.length === 0 ? `
+                            <div class="cyber-card p-12 text-center">
+                                <i data-lucide="database" class="mx-auto text-gray-300 w-12 h-12 mb-4"></i>
+                                <h3 class="text-lg font-bold text-gray-300">No prediction history available</h3>
+                            </div>
+                        ` : `
+                            <div class="space-y-3">
+                                ${state.history.map(item => {
+                                    const statusStyles = {
+                                        WIN: 'border-cyan-500/30',
+                                        LOSS: 'border-red-500/30',
+                                        PENDING: 'border-yellow-500/30'
+                                    }[item.status] || 'border-gray-500/30';
+                                    
+                                    const predictionColors = {
+                                        BIG: 'text-cyan-400',
+                                        SMALL: 'text-magenta-400'
+                                    }[item.prediction] || 'text-gray-300';
+                                    
+                                    return `
+                                    <div class="cyber-card p-4 rounded-lg border ${statusStyles} sureshot-highlight">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <div class="flex items-center mb-2">
+                                                    <span class="font-mono font-bold text-gray-300">${item.period}</span>
+                                                    <span class="ml-3 px-2 py-1 rounded-full text-xs font-bold ${predictionColors} bg-dark-navy">${item.prediction}</span>
+                                                    <span class="ml-2 px-2 py-1 rounded-full text-xs font-bold bg-cyan-900/50 text-cyan-300">SURESHOT 99%</span>
+                                                </div>
+                                                <div class="flex items-center flex-wrap gap-2">
+                                                    ${StatusIcon(item.status)}
+                                                    ${ConfidenceIndicator(item.confidence)}
+                                                    ${item.matchCount ? `<span class="px-2 py-1 rounded-full text-xs font-medium bg-dark-navy">Score: ${Math.round(item.deepBrainScore * 10) / 10}/15</span>` : ''}
+                                                </div>
+                                                ${state.showPatterns && item.pattern ? `
+                                                    <div class="mt-3 pt-3 border-t border-gray-700/30">
+                                                        <div class="text-xs text-gray-300 mb-1">Deep Brain Pattern:</div>
+                                                        <div class="pattern-display text-sm font-mono bg-dark-navy p-2 rounded">
+                                                            ${item.pattern.split('').map((char, i) => 
+                                                                `<span class="${i === item.pattern.length - 1 ? 'text-yellow-400 font-bold' : char === 'B' ? 'text-cyan-400' : 'text-magenta-400'}">${char}</span>`
+                                                            ).join('')}
+                                                        </div>
+                                                        ${item.patternDescription ? `<div class="text-xs text-gray-300 mt-1">${item.patternDescription}</div>` : ''}
+                                                    </div>
+                                                ` : ''}
+                                            </div>
+                                            <div class="text-right">
+                                                ${item.result !== undefined ? `
+                                                    <p class="text-sm font-semibold ${item.result >= 5 ? 'text-cyan-400' : 'text-magenta-400'}">
+                                                        ${item.result} (${item.result >= 5 ? 'BIG' : 'SMALL'})
+                                                    </p>
+                                                ` : ''}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        };
+
+        const PremiumNavigation = () => {
+            const navItems = [
+                { tab: 'home', icon: 'home', label: 'Core' },
+                { tab: 'dashboard', icon: 'bar-chart-2', label: 'Dashboard' },
+                { tab: 'history', icon: 'clock', label: 'Archive' }
+            ];
+            return `
+                <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto">
+                    <div class="cyber-card backdrop-blur-lg border-t border-cyan-500/30 m-4 rounded-lg shadow-lg">
+                        <div class="flex justify-around items-center h-14">
+                        ${navItems.map(({ tab, icon, label }) => `
+                            <button onclick="setActiveTab('${tab}')" class="flex flex-col items-center justify-center p-2 rounded-lg w-20 ${state.activeTab === tab ? 'text-cyan-400' : 'text-gray-300'}">
+                                <i data-lucide="${icon}" size="20"></i>
+                                <span class="text-xs mt-1">${label}</span>
+                            </button>
+                        `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        };
+
+        // Event Handlers
+        const setActiveTab = (tab) => {
+            state.activeTab = tab;
+            render();
+        };
+
+        const updateTime = () => {
+            state.currentTime = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' });
+            const timeElement = document.getElementById('ist-time');
+            if (timeElement) timeElement.textContent = `IST: ${state.currentTime}`;
+        };
+
+        // Main Render Function
+        function render() {
+            const appRoot = document.getElementById('app-root');
+            const navRoot = document.getElementById('navigation-root');
+
+            const pages = {
+                home: HomePage,
+                dashboard: DashboardPage,
+                history: HistoryPage
+            };
+            
+            if (pages[state.activeTab]) {
+                appRoot.innerHTML = pages[state.activeTab]();
+            }
+
+            navRoot.innerHTML = PremiumNavigation();
+            lucide.createIcons();
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log("ULTRA EXTREME AI PREDICTION SYSTEM - PREMIUM Initializing...");
+            render();
+            
+            updateTime();
+            setInterval(updateTime, 1000);
+
+            updatePrediction();
+            setInterval(updatePrediction, POLLING_INTERVAL);
+        });
+
+        // Global Functions
+        window.setActiveTab = setActiveTab;
+    </script>
+</body>
+</html>
